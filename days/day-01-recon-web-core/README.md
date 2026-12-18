@@ -79,8 +79,8 @@ nuclei -u http://127.0.0.1:8080
 ## 🧾 Findings (MIF)
 
 ### F-1 · Exposed `/.env` file — **High** (web app)
-- **Mechanism:** `/.env` served as a static file (HTTP 200), so anyone can read it. `.env` typically stores DB creds, secrets, API keys.
-- **Impact:** credential/secret disclosure → likely auth bypass or lateral movement (High; to be confirmed by reading the file in the exploitation session).
+- **Mechanism:** `/.env` served as a static file (HTTP 200), so anyone can read it. **Confirmed contents:** `JWT_SECRET=secret`, `JWT_ALG=HS256`, `DB_FILE=./data/neon.db`, plus `FLAG=NEON{d0tenv_3xp0s3d}` (**Flag #10**). Artifact: [`env_dump.txt`](artifacts/env_dump.txt).
+- **Impact:** credential/secret disclosure → **direct auth bypass**: with the HS256 signing key known, an attacker forges a valid admin JWT and reaches the `/login`-gated `/admin`, `/dashboard`, `/profile`. `DB_FILE` also marks the SQLite DB as a file-read target.
 - **Fix:** never serve dotfiles; move secrets outside web root; block `.` files at the server; rotate any leaked secret.
 - **CVSS 3.1:** `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` → **7.5**
 

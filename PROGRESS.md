@@ -44,7 +44,7 @@ Covered:
 
 | # | Session | Target | Finding | Severity | CVSS |
 |--:|---------|--------|---------|:--------:|:----:|
-| F-1 | 1 | NULL//VOID :8080 | Exposed `/.env` (HTTP 200, readable) | High | 7.5 |
+| F-1 | 1 | NULL//VOID :8080 | Exposed `/.env` → `JWT_SECRET=secret` leaked (🚩 Flag #10 `NEON{d0tenv_3xp0s3d}`) | High | 7.5 |
 | F-2 | 1 | host :6379 | Redis no/default auth | High | 7.8 |
 | F-3 | 1 | NULL//VOID :8080 | Missing HTTP security headers | Low | 5.4 |
 | F-4 | 1 | NULL//VOID :8080 | `robots.txt` discloses hidden paths | Low | 5.3 |
