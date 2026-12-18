@@ -12,7 +12,7 @@ This repo is my engagement journal. Every session is captured in full — **exac
 
 | Day | Focus | Status | Session log |
 |----:|-------|:------:|-------------|
-| **1** | Recon & Web core — Nmap, Subfinder, httpx, ffuf, Burp, SQLmap, Nuclei, Wireshark | 🟡 In progress | [day-01](days/day-01-recon-web-core/README.md) |
+| **1** | Recon & Web core — dig/whois, Nmap, WhatWeb, Gobuster, Nikto, Nuclei, Burp, Wireshark | 🟢 Complete | [day-01](days/day-01-recon-web-core/README.md) |
 | 2 | Exploitation & AD — Nessus/Greenbone, Metasploit, NetExec, BloodHound, Impacket, PEAS, Hashcat | ⬜ Not started | — |
 | 3 | Appsec depth — manual web (PortSwigger-style), Postman/API, Semgrep (SAST) | ⬜ Not started | — |
 | 4 | Cloud — Prowler, ScoutSuite, Pacu (AWS); S3/IAM/metadata-SSRF | ⬜ Not started | — |

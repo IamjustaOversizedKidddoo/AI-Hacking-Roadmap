@@ -4,25 +4,25 @@ Running record of sessions. Newest first. Each entry links to the full journal.
 
 ---
 
-## Session 1 — 2026-12-18 · Day 1: Recon & Web core 🟡
+## Session 1 — 2026-12-18 · Day 1: Recon & Web core 🟢 COMPLETE
 
-**Target:** NULL//VOID lab (`127.0.0.1:8080`, own, localhost-only) + `scanme.nmap.org` (Nmap-authorized) + `nmap.org` (passive).
+**Target:** NULL//VOID lab (`127.0.0.1:8080`, own) + `scanme.nmap.org` (Nmap-authorized) + `nmap.org` (passive).
 **Journal:** [days/day-01-recon-web-core](days/day-01-recon-web-core/README.md)
-**Mode:** learner runs every command by hand; AI teaches + interprets.
+**Mode:** learner runs every command by hand; AI teaches + interprets. 40% theory / 60% practical.
 
-Covered:
-- ✅ Scope set — NULL//VOID + scanme in scope; `axiomforgeco.org` ruled out for active testing. See [SCOPE.md](SCOPE.md).
-- ✅ **DNS/WHOIS** (`dig`, `whois`) — passive target intel.
-- ✅ **Nmap** — ports/services; learned `-Pn` (filtered paths) + "know your host" (wrong-distro scan).
-- ✅ **WhatWeb / curl** — stack = Node/Express confirmed.
-- ✅ **Gobuster** — content discovery; found `.env`, `/backup/`, auth-gated `/admin`,`/dashboard`,`/profile`.
+Covered (all of Day 1):
+- ✅ **dig / whois** — passive target intel.
+- ✅ **Nmap** — ports/services; learned `-Pn` + "know your host" (two-distro trap).
+- ✅ **WhatWeb / curl** — stack = Node/Express.
+- ✅ **Gobuster** — hidden pages: `.env`, `/backup/`, auth-gated `/admin`,`/dashboard`,`/profile`.
 - ✅ **Nikto** — `/.env`, missing headers, interesting endpoints.
-- ✅ **Nuclei** — 35 matches: Redis no-auth (high), Windows SMB leak, missing headers, tech-detect.
-- ✅ Tooling installed: subfinder, nuclei, httpx-toolkit, Burp Suite, Wireshark.
-- ⏭ Next: re-run Nmap in correct distro; **exploitation session** (read `/.env`, `/backup/`, SQLmap) — intrusive, step-by-step.
+- ✅ **Nuclei** — 35 matches: Redis no-auth (high), SMB leak, missing headers.
+- ✅ **Burp Suite** — intro: intercept one request.
+- ✅ **Wireshark** — intro: capture `lo`, follow HTTP stream.
+- ✅ Tooling installed: subfinder, nuclei, httpx, Burp, Wireshark.
 
-**Tools touched:** dig, whois, nmap, whatweb, gobuster, nikto, nuclei
-**Findings:** 4 (2 High, 2 Low)
+**Findings:** 4 (2 High, 2 Low). **Flag:** 🚩 `NEON{d0tenv_3xp0s3d}`.
+**Parked for Day 2 (exploitation):** forge admin JWT from leaked `JWT_SECRET`, read DB, SQLmap.
 
 ---
 
@@ -36,9 +36,8 @@ Covered:
 | Gobuster | 1 | 🟢 covered | `.env` exposed |
 | Nikto | 1 | 🟢 covered | `/.env`, missing headers |
 | Nuclei | 1 | 🟢 covered | Redis no-auth (high) |
-| Burp Suite | 1 | ⬜ installed | — |
-| Wireshark | 1 | ⬜ installed | — |
-| SQLmap | 1 | 🟡 deferred | (exploitation session) |
+| Burp Suite | 1 | 🟢 intro | intercept/modify requests |
+| Wireshark | 1 | 🟢 intro | plaintext HTTP on the wire |
 
 ## Findings ledger
 
