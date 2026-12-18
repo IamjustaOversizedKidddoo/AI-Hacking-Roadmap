@@ -1,0 +1,26 @@
+# Command:
+#   nuclei -u http://127.0.0.1:8080
+# Note: nuclei probed the whole host (127.0.0.1), not just the web app,
+#       so it also hit other local services (redis 6379, SMB 445).
+# Scan completed in 3m. 35 matches found.
+
+# ===== HIGH =====
+[redis-default-logins] [high] 127.0.0.1:6379  passwords tried: "password","root","iamadmin","admin",""  (empty password matched -> Redis reachable with no/default auth)
+[redis-info]           [info] 127.0.0.1:6379  ["redis_version:7.4.11","role:master",...]
+
+# ===== INFO: Windows host SMB leaking via localhost =====
+[smb-enum]            [info] 127.0.0.1:445  ["OSVersion: 10.0.26100","NetBIOSComputerName: LAPTOP-8IAE4RB0",...]
+[smb-version-detect]  [info] 127.0.0.1:445  ["SMB 2.1"]
+[smb-os-detect]       [info] 127.0.0.1:445  ["10.0.26100"]
+
+# ===== Web app (NULL//VOID, :8080) =====
+[tech-detect:express]           http://127.0.0.1:8080
+[tech-detect:jsdelivr]          http://127.0.0.1:8080
+[tech-detect:google-font-api]   http://127.0.0.1:8080
+[robots-txt-endpoint]           http://127.0.0.1:8080/robots.txt  ["/admin","/backup/","/download"]
+[missing-sri]                   http://127.0.0.1:8080/  (three.js, gsap, ScrollTrigger, lenis CDN scripts, no integrity=)
+[old-copyright]                 http://127.0.0.1:8080  ["(c) 2077"]
+[http-missing-security-headers] http://127.0.0.1:8080  -> strict-transport-security, content-security-policy,
+                                 x-frame-options, x-content-type-options, referrer-policy, permissions-policy,
+                                 cross-origin-opener-policy, cross-origin-embedder-policy, cross-origin-resource-policy,
+                                 x-permitted-cross-domain-policies

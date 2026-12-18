@@ -1,0 +1,19 @@
+# === scanme.nmap.org (external, Nmap-authorized practice host) ===
+# Command: nmap scanme.nmap.org   /   nmap -v scanme.nmap.org
+Not shown: 999 filtered tcp ports (no-response)
+PORT   STATE SERVICE
+21/tcp open  ftp
+# 999 filtered (no-response) => a firewall in the path silently drops probes
+# (likely the tester's hotspot egress filtering). Only 21 slipped through.
+
+# Lesson: scans WITHOUT -Pn failed with "Host seems down ... try -Pn"
+#   because host-discovery ping was blocked. Always use -Pn on filtered paths.
+
+# === localhost full scan — run in the WRONG WSL distro (kali@kali) ===
+# Command: nmap -Pn -sV -sC -p- 127.0.0.1 -oN ~/nmap_lab.txt
+Not shown: 65534 closed tcp ports (reset)
+PORT   STATE SERVICE VERSION
+22/tcp open  ssh     OpenSSH 10.6p2 Debian 1 (protocol 2.0)
+# Only SSH here! The NULL//VOID lab (8080), redis (6379) live in the OTHER
+# distro (redjohn@LAPTOP-8IAE4RB0). "localhost" = whichever machine you are on.
+# Lesson: know your host. Re-run nmap in the redjohn@LAPTOP distro to see 8080.

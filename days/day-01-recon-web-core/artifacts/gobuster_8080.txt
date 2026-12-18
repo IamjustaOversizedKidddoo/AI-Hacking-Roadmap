@@ -1,0 +1,31 @@
+# Command:
+#   gobuster dir -u http://127.0.0.1:8080 -w /usr/share/seclists/Discovery/Web-Content/common.txt
+# Target: NULL//VOID lab (own, localhost-only)
+
+.env                 (Status: 200) [Size: 179]
+ADMIN                (Status: 302) [Size: 28] [--> /login]
+Admin                (Status: 302) [Size: 28] [--> /login]
+Blog                 (Status: 200) [Size: 5726]
+Downloads            (Status: 200) [Size: 3058]
+Login                (Status: 200) [Size: 3123]
+Search               (Status: 200) [Size: 2949]
+admin                (Status: 302) [Size: 28] [--> /login]
+backup               (Status: 301) [Size: 156] [--> /backup/]
+blog                 (Status: 200) [Size: 5726]
+css                  (Status: 301) [Size: 153] [--> /css/]
+dashboard            (Status: 302) [Size: 28] [--> /login]
+downloads            (Status: 200) [Size: 3058]
+js                   (Status: 301) [Size: 152] [--> /js/]
+login                (Status: 200) [Size: 3123]
+logout               (Status: 302) [Size: 23] [--> /]
+manual               (Status: 200) [Size: 28227]
+profile              (Status: 302) [Size: 28] [--> /login]
+register             (Status: 200) [Size: 2949]
+robots.txt           (Status: 200) [Size: 70]
+search               (Status: 200) [Size: 2949]
+
+# Key leads:
+#  .env       -> 200, 179 bytes, directly readable (likely secrets)
+#  backup     -> 301 /backup/ (directory exists)
+#  admin/dashboard/profile -> 302 /login (auth-gated; need creds)
+#  login/register/search/blog/downloads -> live app endpoints

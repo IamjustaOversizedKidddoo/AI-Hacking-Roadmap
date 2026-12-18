@@ -6,20 +6,23 @@ Running record of sessions. Newest first. Each entry links to the full journal.
 
 ## Session 1 — 2026-12-18 · Day 1: Recon & Web core 🟡
 
-**Target:** NULL//VOID lab (`127.0.0.1:8080`, own, localhost-only, mode=easy)
+**Target:** NULL//VOID lab (`127.0.0.1:8080`, own, localhost-only) + `scanme.nmap.org` (Nmap-authorized) + `nmap.org` (passive).
 **Journal:** [days/day-01-recon-web-core](days/day-01-recon-web-core/README.md)
+**Mode:** learner runs every command by hand; AI teaches + interprets.
 
-Covered so far:
-- ✅ Scope & authorization set — confirmed NULL//VOID in scope; `axiomforgeco.org` ruled out for active testing (passive-OSINT only). See [SCOPE.md](SCOPE.md).
-- ✅ Lab brought up inside Kali (`node server.js`, localhost:8080, HTTP 200).
-- ✅ **Nmap** — concept, every flag, real scan (`-sT -Pn -sV -sC -p 8080`), interpreted output.
-- ✅ **Finding #1** (MIF): `robots.txt` information disclosure → leaks `/admin`, `/backup/`, `/download` (Low).
-- ⏭ Next: enumerate the leaked endpoints (`whatweb`/`httpx` fingerprint → `/backup/` + `/admin`).
+Covered:
+- ✅ Scope set — NULL//VOID + scanme in scope; `axiomforgeco.org` ruled out for active testing. See [SCOPE.md](SCOPE.md).
+- ✅ **DNS/WHOIS** (`dig`, `whois`) — passive target intel.
+- ✅ **Nmap** — ports/services; learned `-Pn` (filtered paths) + "know your host" (wrong-distro scan).
+- ✅ **WhatWeb / curl** — stack = Node/Express confirmed.
+- ✅ **Gobuster** — content discovery; found `.env`, `/backup/`, auth-gated `/admin`,`/dashboard`,`/profile`.
+- ✅ **Nikto** — `/.env`, missing headers, interesting endpoints.
+- ✅ **Nuclei** — 35 matches: Redis no-auth (high), Windows SMB leak, missing headers, tech-detect.
+- ✅ Tooling installed: subfinder, nuclei, httpx-toolkit, Burp Suite, Wireshark.
+- ⏭ Next: re-run Nmap in correct distro; **exploitation session** (read `/.env`, `/backup/`, SQLmap) — intrusive, step-by-step.
 
-Still to cover on Day 1: Subfinder, httpx, ffuf, Burp, SQLmap, Nuclei, Wireshark.
-
-**Tools touched:** `nmap`
-**Findings:** 1 (Low)
+**Tools touched:** dig, whois, nmap, whatweb, gobuster, nikto, nuclei
+**Findings:** 4 (2 High, 2 Low)
 
 ---
 
@@ -27,17 +30,21 @@ Still to cover on Day 1: Subfinder, httpx, ffuf, Burp, SQLmap, Nuclei, Wireshark
 
 | Tool | Day | Status | First finding |
 |------|-----|:------:|---------------|
-| Nmap | 1 | 🟢 covered | robots.txt disclosure |
-| Subfinder | 1 | ⬜ | — |
-| httpx | 1 | ⬜ | — |
-| ffuf | 1 | ⬜ | — |
-| Burp Suite | 1 | ⬜ | — |
-| SQLmap | 1 | ⬜ | — |
-| Nuclei | 1 | ⬜ | — |
-| Wireshark | 1 | ⬜ | — |
+| dig / whois | 1 | 🟢 covered | passive intel |
+| Nmap | 1 | 🟢 covered | -Pn / host-awareness lessons |
+| WhatWeb | 1 | 🟢 covered | Express stack |
+| Gobuster | 1 | 🟢 covered | `.env` exposed |
+| Nikto | 1 | 🟢 covered | `/.env`, missing headers |
+| Nuclei | 1 | 🟢 covered | Redis no-auth (high) |
+| Burp Suite | 1 | ⬜ installed | — |
+| Wireshark | 1 | ⬜ installed | — |
+| SQLmap | 1 | 🟡 deferred | (exploitation session) |
 
 ## Findings ledger
 
 | # | Session | Target | Finding | Severity | CVSS |
 |--:|---------|--------|---------|:--------:|:----:|
-| 1 | 1 | NULL//VOID | `robots.txt` discloses hidden paths (`/admin`, `/backup/`, `/download`) | Low | 5.3 |
+| F-1 | 1 | NULL//VOID :8080 | Exposed `/.env` (HTTP 200, readable) | High | 7.5 |
+| F-2 | 1 | host :6379 | Redis no/default auth | High | 7.8 |
+| F-3 | 1 | NULL//VOID :8080 | Missing HTTP security headers | Low | 5.4 |
+| F-4 | 1 | NULL//VOID :8080 | `robots.txt` discloses hidden paths | Low | 5.3 |

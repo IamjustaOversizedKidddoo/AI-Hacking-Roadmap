@@ -1,119 +1,106 @@
 # Day 1 — Recon & Web Core
 
-**Date:** 2026-12-18 · **Target:** NULL//VOID (`127.0.0.1:8080`, own lab, localhost-only) · **Operator:** Kali WSL via Claude Code (MCP)
+**Date:** 2026-12-18 · **Operator:** the learner (every command run by hand in Kali WSL; AI = teacher + interpreter, not executor)
+**Format:** 40% theory / 60% hands-on. One tool at a time → run → read output together.
 
-**Day 1 tool set:** Nmap → Subfinder → httpx → ffuf → Burp → SQLmap → Nuclei → Wireshark.
-**Status:** 🟡 In progress — Nmap done; enumeration next.
+**Targets**
+- `scanme.nmap.org` — Nmap's own authorized practice host (external).
+- `http://127.0.0.1:8080` — **NULL//VOID** lab (own, localhost-only, Node/Express). Full testing allowed.
+- `nmap.org` — passive DNS/WHOIS demo only.
 
----
-
-## 0 · Scope & authorization (done first, always)
-
-Before touching anything, the target was checked against [SCOPE.md](../../SCOPE.md).
-
-| Candidate | Verdict | Why |
-|-----------|:-------:|-----|
-| `axiomforgeco.org` | ❌ out of scope for **active** testing | A real external domain. Only **passive OSINT** was ever done on it (public data, no packets to target). Active Nmap/scan without written authorization = unauthorized testing = illegal. |
-| **NULL//VOID** | ✅ in scope | Own lab, localhost-only, fake seed data, fully isolated. |
-
-> **Lesson — passive vs active:** passive recon = reading public records (legal, no trace reaches the target). Active recon = *sending packets* to the target (shows in their logs; illegal without permission). Golden Rule #1: never point a scan/agent at an unknown or external target.
-
-## 1 · Bring the target up
-
-The lab wasn't running (nothing on `:8080`). `node` lives in the home dir on this box (not on `PATH`), so:
-
-```bash
-export PATH=/home/redjohn/.local/node/bin:$PATH
-cd /mnt/d/KaliGPT/neon-breach
-setsid nohup node server.js > /tmp/nullvoid.log 2>&1 &
-```
-
-Verify it's listening and answering:
-
-```bash
-ss -tlnp | grep :8080
-curl -s -m 5 -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:8080/
-```
-
-Output:
-```
-NULL//VOID running at http://127.0.0.1:8080  (mode=easy)
-LISTEN 0  511  127.0.0.1:8080  0.0.0.0:*  users:(("MainThread",pid=651,fd=22))
-HTTP 200
-```
-
-✅ Target live, localhost-only, mode=easy.
+**Tools covered:** DNS/WHOIS · Nmap · WhatWeb · Gobuster · Nikto · Nuclei. *(Burp, Wireshark, Subfinder, httpx installed; not yet exercised. SQLmap deferred to the exploitation session.)*
 
 ---
 
-## 2 · Tool: Nmap (Network Mapper)
+## A · DNS & WHOIS (passive)
+**Why:** read a target's public records before sending it a single packet. `dig` = name→IP phonebook; `whois` = who/when registered. Legal, trace-free, always first.
 
-### Concept — what & why
-A host has **65,535 TCP ports** — each a "door". Nmap knocks on each and listens: a reply means a service is alive behind that door. It works by abusing the TCP **3-way handshake** (`SYN → SYN-ACK → ACK`):
-- Nmap sends `SYN`. Open port → service replies `SYN-ACK` (**= open**). Closed port → `RST`. No reply → `filtered` (firewall ate it).
-
-**Causal chain:** port open → a service is alive → it has a software + version → that version has a known CVE history → that's your first lead.
-
-### Company reality
-Nmap lives in the **Recon → Enumerate** phase: host discovery (which machines are up) → port scan → service/version detection → save to evidence files for the report. It **maps**, it does not confirm vulns — version output is a *probable* guess to be verified, never a confirmed finding.
-
-### Command run
 ```bash
-nmap -sT -Pn -sV -sC -p 8080 -oN /tmp/nv_nmap_8080.txt 127.0.0.1
+dig nmap.org +short      # 50.116.1.184
+dig scanme.nmap.org +short   # 45.33.32.156   (different server!)
+whois nmap.org
 ```
+**Read:** registrar **Dynadot**, created **1999**, nameservers **Linode** (→ VPS hosting). Old domain = established infrastructure.
 
-| Flag | Meaning | Note |
-|------|---------|------|
-| `-sT` | TCP **connect** scan (full handshake via the OS) | No root needed. `-sS` (SYN/"stealth") is faster but needs root → fails on a sudo prompt here. |
-| `-Pn` | Skip host-discovery ping, treat host as up | Stops Nmap marking a firewalled/localhost host "down". |
-| `-sV` | Service/**version** detection | Produced "Node.js (Express middleware)". |
-| `-sC` | Default **NSE scripts** (safe recon bundle) | Source of `http-title`, `http-robots.txt`, etc. |
-| `-p 8080` | Only scan port 8080 | Focused on the web port. Real engagement: `-p-` (all) or `--top-ports 1000`. |
-| `-oN file` | Save **N**ormal output to a file | Evidence. `-oA` saves all 3 formats. |
+## B · Nmap — ports & services
+**Why:** knock on all 65,535 ports; `open` → a service is alive → version → known-vuln lead. Abuses the TCP handshake (`SYN`→`SYN-ACK`=open, `RST`=closed, no-reply=`filtered`).
 
-Full-engagement form (for reference, not run here — localhost would also expose unrelated Kali services):
 ```bash
-nmap -sT -Pn -p- --min-rate 2000 -T4 -sV -sC -oA recon/nmap_full <TARGET_IP>
+nmap scanme.nmap.org            # default top-1000
+nmap -v scanme.nmap.org         # verbose: watch it work
+nmap -Pn -sV -sC -p- 127.0.0.1 -oN ~/nmap_lab.txt   # all ports, versions, scripts
 ```
+**Two lessons burned in:**
+1. **`-Pn` is mandatory on a filtered path.** Scans without it failed → *"Host seems down… try -Pn"*, because the hotspot blocked Nmap's discovery ping. `scanme` showed `999 filtered (no-response)` + only `21/tcp ftp` — a firewall silently dropping probes.
+2. **Know your host.** The `-p-` localhost scan was run in the wrong WSL distro (`kali@kali`) and showed only `22/tcp ssh`. The lab lives in the `redjohn@LAPTOP` distro. `localhost` = whichever machine you're on. → re-run there.
 
-### Raw output
-> Saved: [`artifacts/nmap_8080.txt`](artifacts/nmap_8080.txt)
+> Artifacts: [`nmap_scanme_and_localhost.txt`](artifacts/nmap_scanme_and_localhost.txt)
 
+## C · WhatWeb — tech fingerprint
+```bash
+whatweb http://127.0.0.1:8080
+curl -sI http://127.0.0.1:8080
 ```
-PORT     STATE SERVICE VERSION
-8080/tcp open  http    Node.js (Express middleware)
-|_http-open-proxy: Proxy might be redirecting requests
-|_http-title: NULL//VOID
-| http-robots.txt: 3 disallowed entries
-|_/admin /backup/ /download
+**Read:** `X-Powered-By: Express`, `Title: NULL//VOID`, HTML5. Stack confirmed = **Node/Express**. No version leak beyond the framework.
 
-Nmap done: 1 IP address (1 host up) scanned in 6.84 seconds
+## D · Gobuster — content discovery
+**Why:** brute-force paths from a wordlist; a non-404 status = the path exists.
+```bash
+gobuster dir -u http://127.0.0.1:8080 -w /usr/share/seclists/Discovery/Web-Content/common.txt
 ```
+**Read (key leads):**
+- 🔴 `.env (200, 179 B)` — directly readable; `.env` usually holds secrets.
+- `backup (301 → /backup/)` — directory exists.
+- `admin / dashboard / profile (302 → /login)` — auth-gated; need creds.
+- `login / register / search / blog / downloads (200)` — live app surface.
 
-### Interpretation (line by line)
-- `8080/tcp open http` → port open, HTTP service. Attack surface confirmed.
-- `Node.js (Express middleware)` → stack = **Express/Node**. Downstream: Express CVEs + Express-specific misconfig (error-stack leaks, prototype pollution) become candidates.
-- `http-title: NULL//VOID` → the page `<title>`; confirms which app this is (in a real engagement the title often names the product → instant lead).
-- `http-open-proxy: Proxy might be redirecting` → a **maybe**, not confirmed. Must be verified manually before it's ever reported. (Verify-don't-trust.)
-- **`http-robots.txt: 3 disallowed entries → /admin /backup/ /download`** → the jackpot. The site's own `robots.txt` **handed us a map** of hidden directories. The developer tried to "hide" them from Google, but `robots.txt` is public — so it leaks the attack surface to an attacker instead.
+> Artifact: [`gobuster_8080.txt`](artifacts/gobuster_8080.txt)
 
-### AI layer
-The scan was run *by the AI operator* (Kali MCP) with the command visible and raw output shown — Arm 1 in practice. Real edge: feed `-oX` (XML) to the agent so it correlates ports/versions across many hosts and auto-picks the next step (e.g. "Express on 8080 → run Nuclei express templates, ffuf `/backup/`") — while **every finding is still human-verified**.
+## E · Nikto — web vuln scanner
+```bash
+nikto -h http://127.0.0.1:8080
+```
+**Read (13 items):** `/.env` flagged ("may contain credentials"); `/login/`, `/register/`, `/downloads/` interesting; `robots.txt` 3 entries; **missing security headers** (CSP, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy); X-Frame-Options deprecated.
 
-### MIF — Finding #1: `robots.txt` information disclosure
-| | |
-|---|---|
-| **Mechanism** | `robots.txt` is publicly readable and its `Disallow` entries list sensitive paths (`/admin`, `/backup/`, `/download`), mapping hidden attack surface for free. |
-| **Impact** | Information disclosure / recon shortcut. Low on its own, but chains — e.g. if `/backup/` exposes a DB dump, impact escalates to High. |
-| **Fix** | Don't list sensitive paths in `robots.txt`. Enforce server-side access control (auth on `/admin`; don't serve `/backup/`). `robots.txt` is not a security control. |
-| **Severity** | **Low** (standalone) |
-| **CVSS 3.1** | `AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N` → **5.3** — note how the calculator says Medium while real-world context says Low; severity is a judgment call, not just a number. |
+## F · Nuclei — templated vuln sweep
+**Why:** thousands of community templates fire fast; first-pass signal (verify by hand).
+```bash
+nuclei -u http://127.0.0.1:8080
+```
+**Read — 35 matches in 3 min.** Nuclei probed the whole host (not just the web app):
+- 🔴 **`redis-default-logins [high]` 127.0.0.1:6379** — Redis reachable with **no/default auth** (empty password matched). Redis v7.4.11. *(This is the box's own Redis, not the lab — but a real high-severity exposure to be aware of.)*
+- ℹ️ **`smb-enum` 127.0.0.1:445** — the Windows host's SMB (OS 10.0.26100, `LAPTOP-8IAE4RB0`, SMB 2.1) leaking through WSL localhost.
+- Web app: `tech-detect: express`, `robots-txt-endpoint` (`/admin`,`/backup/`,`/download`), `missing-sri` (three.js/GSAP/lenis CDN scripts), 10× `http-missing-security-headers`, `old-copyright (© 2077)`.
 
-*(The `http-open-proxy` hint was **not** recorded as a finding — it's unverified and will be tested manually first.)*
+> Artifact: [`nuclei_localhost.txt`](artifacts/nuclei_localhost.txt)
 
 ---
 
-## ⏭ Next step
-Enumerate the leaked endpoints (non-intrusive): fingerprint with `whatweb`/`httpx`, then dig `/backup/` and `/admin` with `curl`/`ffuf`. Decide order by likely payoff — `/backup/` often leaks source/DB.
+## 🧾 Findings (MIF)
 
-**Check-me question (open):** how exactly did Nmap *discover* those three paths — which file did it fetch on its own? And which of the three should be dug first, and why?
+### F-1 · Exposed `/.env` file — **High** (web app)
+- **Mechanism:** `/.env` served as a static file (HTTP 200), so anyone can read it. `.env` typically stores DB creds, secrets, API keys.
+- **Impact:** credential/secret disclosure → likely auth bypass or lateral movement (High; to be confirmed by reading the file in the exploitation session).
+- **Fix:** never serve dotfiles; move secrets outside web root; block `.` files at the server; rotate any leaked secret.
+- **CVSS 3.1:** `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N` → **7.5**
+
+### F-2 · Redis with no/default authentication — **High** (host service, 6379)
+- **Mechanism:** Redis 7.4.11 on 127.0.0.1:6379 accepts connections with an empty/default password (`redis-default-logins`).
+- **Impact:** full read/write to the datastore; Redis can often be leveraged to write files / achieve RCE. Localhost-bound, so risk is local-only today — but any SSRF/RCE on the box reaches it.
+- **Fix:** set `requirepass` (strong), enable protected-mode, bind to localhost only (already), consider ACLs. *(This is the learner's own infra — noted, not exploited.)*
+- **CVSS 3.1 (local-only context):** `AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` → **7.8**
+
+### F-3 · Missing HTTP security headers — **Low** (web app)
+- **Mechanism:** no CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy.
+- **Impact:** weakens defense-in-depth (clickjacking, MIME-sniffing, mixed-content). Low alone.
+- **Fix:** add the headers (e.g. `helmet` for Express).
+- **CVSS 3.1:** `AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N` → **5.4**
+
+### F-4 · `robots.txt` information disclosure — **Low** (web app)
+- Leaks `/admin`, `/backup/`, `/download`. robots.txt is not a security control. **CVSS 5.3.**
+
+---
+
+## ⏭ Next
+1. Re-run Nmap in the **correct distro** (`redjohn@LAPTOP`) so `:8080` shows.
+2. **Exploitation session (deliberate, with go-ahead):** read `/.env`, enumerate `/backup/`, then SQLmap against a parameter. These are intrusive → done step-by-step.
