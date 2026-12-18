@@ -1,0 +1,18 @@
+# Command:
+#   nmap -sT -Pn -sV -sC -p 8080 -oN /tmp/nv_nmap_8080.txt 127.0.0.1
+# Target: NULL//VOID lab (own, localhost-only), running inside Kali WSL
+# Date: 2026-12-18 22:44 +0530
+
+Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-18 22:44 +0530
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.00055s latency).
+
+PORT     STATE SERVICE VERSION
+8080/tcp open  http    Node.js (Express middleware)
+|_http-open-proxy: Proxy might be redirecting requests
+|_http-title: NULL//VOID
+| http-robots.txt: 3 disallowed entries
+|_/admin /backup/ /download
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 6.84 seconds
